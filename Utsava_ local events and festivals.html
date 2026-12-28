@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Utsava: local events and festivals</title>
+<meta name="claude:search" content="An event and festival finder for Karnataka cities with sample listings. Search by name or place, filter by city and category, open details and register. Animated festive bunting on a deep plum header.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Mukta:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff8ee;--card:#fff;--ink:#2a1040;--mute:#6d5a7c;--pink:#d6246e;--gold:#ffb000;color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#160a22;--card:#241334;--ink:#fbeeff;--mute:#bda9cc;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#160a22;--card:#241334;--ink:#fbeeff;--mute:#bda9cc;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Mukta,sans-serif}
+header{background:#3b0d55;color:#fff;text-align:center;padding:0 16px 40px;overflow:hidden}
+.flags{display:flex;justify-content:center;border-top:2px solid #fff6;margin:0 -16px 24px}
+.flags i{flex:0 0 34px;height:42px;clip-path:polygon(0 0,100% 0,50% 100%);background:var(--gold);transform-origin:top;animation:sway 2s ease-in-out infinite alternate}
+.flags i:nth-child(3n+2){background:#ff4f93}.flags i:nth-child(3n){background:#19c3b1}
+.flags i:nth-child(even){animation-delay:-1s}
+@keyframes sway{from{transform:skewX(-9deg)}to{transform:skewX(9deg)}}
+h1{font:800 clamp(2.4rem,11vw,4.5rem)/1.05 'Baloo 2',sans-serif;margin:0 0 8px;animation:pop .8s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+main{max-width:920px;margin:auto;padding:0 16px 32px}
+input,select{width:100%;font:inherit;padding:12px;border:2px solid var(--gold);border-radius:12px;background:var(--card);color:var(--ink)}
+.bar{display:grid;gap:8px;grid-template-columns:2fr 1fr;margin-top:-24px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+button,.go{font:600 .95rem Mukta,sans-serif;border:2px solid var(--pink);background:none;color:var(--ink);border-radius:99px;padding:6px 14px;cursor:pointer}
+button[aria-pressed=true],.go{background:var(--pink);color:#fff}
+h2{font-family:'Baloo 2',sans-serif}
+#list{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}
+.ev{display:flex;text-align:left;padding:0;border:0;border-radius:16px;background:var(--card);overflow:hidden;box-shadow:0 4px 14px #3b0d5522;animation:pop .45s both;transition:transform .2s}
+.ev:hover,.ev:focus-visible{transform:translateY(-4px) rotate(-1deg)}
+.date{background:var(--c);color:#2a1040;padding:14px 0;width:76px;flex:none;text-align:center;border-right:3px dashed var(--bg);font:800 1.8rem/1 'Baloo 2',sans-serif}
+.date small{display:block;font-size:.9rem}
+.info{padding:12px;display:block}.info b{display:block;font-size:1.1rem}.info span{color:var(--mute)}
+dialog{border:0;border-radius:20px;background:var(--card);color:var(--ink);width:min(92vw,420px);padding:22px}
+dialog[open]{animation:pop .3s}
+dialog::backdrop{background:#160a22bb}
+.go{text-decoration:none;display:inline-block;margin-right:8px}
+footer{text-align:center;color:var(--mute);padding:16px}
+#login{position:fixed;inset:0;z-index:5;background:#3b0d55;display:grid;place-items:center;padding:16px}
+#login[hidden]{display:none}
+#login form{background:var(--card);border-radius:20px;padding:24px;width:min(100%,360px);text-align:center;animation:pop .6s}
+#login input{margin-bottom:12px;text-align:center}
+#msg{min-height:3em;margin:10px 0 0}
+.shake{animation:shake .3s 2!important}
+@keyframes shake{25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}
+#map{position:relative;height:300px;max-width:420px;margin:auto;border-radius:20px;border:2px solid var(--gold);background:radial-gradient(var(--gold) 1px,transparent 2px) 0 0/22px 22px var(--card)}
+#map button{position:absolute;transform:translate(-50%,-50%);background:var(--pink);color:#fff;white-space:nowrap}
+#rec{display:flex;flex-wrap:wrap;gap:8px}
+@media(max-width:520px){.bar{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="login"><form id="f" novalidate>
+<h1>Utsava</h1>
+<p>Log in with your mobile number</p>
+<input id="mob" type="tel" inputmode="numeric" maxlength="10" placeholder="10-digit mobile number" aria-label="Mobile number">
+<input id="otp" inputmode="numeric" maxlength="6" placeholder="Enter 6-digit OTP" aria-label="OTP" hidden>
+<button class="go" id="send">Send OTP</button>
+<p id="msg" role="status">Demo login: no real SMS is sent.</p>
+</form></div>
+<header>
+<div class="flags" id="flags"></div>
+<h1>Utsava</h1>
+<div>Find festivals, concerts, matches and college fests near you.</div>
+</header>
+<main>
+<div class="bar">
+<input id="q" type="search" placeholder="Search by name or place" aria-label="Search events">
+<select id="city" aria-label="City"><option value="">All cities</option></select>
+</div>
+<div class="chips" id="chips"></div>
+<h2>Recommended for you</h2>
+<div id="rec"></div>
+<h2>Explore events on map</h2>
+<div id="map"><svg viewBox="0 0 100 100" preserveAspectRatio="none" width="100%" height="100%" role="img" aria-label="Simplified map of Karnataka">
+<polygon points="56,3 72,5 80,13 70,30 68,52 78,62 96,73 84,84 70,90 52,98 32,92 14,75 6,52 4,36 18,30 30,19 46,14" fill="#19c3b1" fill-opacity=".35" stroke="#19c3b1" stroke-width="1.2"/>
+<path d="M28 42L72 79L40 88Z" fill="none" stroke="#d6246e" stroke-width=".8" stroke-dasharray="3 2"/>
+<text x="38" y="60" font-size="6" fill="currentColor">Karnataka</text>
+</svg></div>
+<p>Tap a city to see its events.</p>
+<h2>Upcoming events</h2>
+<div id="list"></div>
+</main>
+<footer>Sample events for a college project.<br><button id="out">Log out</button></footer>
+<dialog id="box"></dialog>
+<script>
+// name, category, city, venue, date, time, description, registration link
+const E=[
+["Sankranti Kite Carnival","Cultural","Hubli","City Grounds","2027-01-15","10:00 AM","Kite flying, folk dance and festive food.","https://example.com"],
+["Campus Beats Fest","College fest","Bangalore","College Auditorium","2027-01-22","9:30 AM","Two days of dance, coding and band contests.","https://example.com"],
+["Heritage City Marathon","Sports","Mysore","Palace Road","2027-02-07","6:00 AM","5 km and 10 km runs for all ages.","https://example.com"],
+["Indie Music Night","Music","Bangalore","Open Air Theatre","2027-02-13","6:30 PM","Local bands performing live.","https://example.com"],
+["Folk Arts Mela","Cultural","Mysore","Town Hall","2027-02-27","11:00 AM","Crafts, puppetry and folk performances.","https://example.com"],
+["Inter-College Cricket Cup","Sports","Hubli","Sports Ground","2027-03-05","8:00 AM","Knockout tournament for college teams.","https://example.com"],
+["Classical Ragas Evening","Music","Mysore","Music Hall","2027-01-30","5:30 PM","Vocal and veena concert.","https://example.com"],
+["Battle of the Bands","Music","Hubli","Town Stadium","2027-03-13","4:00 PM","Young rock bands compete on stage.","https://example.com"],
+["Badminton Open","Sports","Bangalore","Indoor Stadium","2027-03-20","9:00 AM","Singles and doubles matches.","https://example.com"],
+["Food and Culture Fair","Cultural","Bangalore","Exhibition Ground","2027-03-27","12:00 PM","Regional dishes, dance and crafts.","https://example.com"],
+["Tech Utsav","College fest","Hubli","Engineering Campus","2027-02-20","10:00 AM","Hackathon, robotics and project expo.","https://example.com"],
+["Rangotsava Youth Fest","College fest","Mysore","University Grounds","2027-03-10","9:00 AM","Theatre, painting and fashion walk.","https://example.com"]
+];
+const col={Music:"#ff7aae",Sports:"#3fd6c4",Cultural:"#ffb000","College fest":"#b99bff"};
+const $=id=>document.getElementById(id);
+let seen=[],cat="All",code="",saved=[];
+try{saved=JSON.parse(localStorage.getItem("saved"))||[];if(localStorage.getItem("in"))$("login").hidden=true}catch(x){}
+const keep=(k,v)=>{try{localStorage.setItem(k,v)}catch(x){}};
+const fail=t=>{$("msg").textContent=t;const f=$("f");f.classList.remove("shake");void f.offsetWidth;f.classList.add("shake")};
+$("f").onsubmit=ev=>{
+ ev.preventDefault();
+ if(!code){
+  if(!/^[6-9]\d{9}$/.test($("mob").value))return fail("Enter a valid 10-digit mobile number.");
+  code=String(Math.floor(100000+Math.random()*900000));
+  $("mob").readOnly=true;$("otp").hidden=false;$("send").textContent="Verify OTP";
+  $("msg").textContent="Your demo OTP is "+code;
+ }else if($("otp").value===code){$("login").hidden=true;keep("in","1")}
+ else fail("Wrong OTP. Your demo OTP is "+code);
+};
+$("out").onclick=()=>{try{localStorage.removeItem("in")}catch(x){}location.reload()};
+const left=e=>{const n=Math.ceil((new Date(e[4]+"T00:00")-Date.now())/864e5);return n>1?"in "+n+" days":n==1?"tomorrow":n==0?"today":"ended"};
+$("flags").innerHTML="<i></i>".repeat(32);
+[...new Set(E.map(e=>e[2]))].sort().forEach(c=>$("city").add(new Option(c)));
+["All",...Object.keys(col),"Saved"].forEach(c=>{
+ const b=document.createElement("button");
+ b.textContent=c;b.setAttribute("aria-pressed",c==cat);
+ b.onclick=()=>{cat=c;[...$("chips").children].forEach(x=>x.setAttribute("aria-pressed",x==b));show()};
+ $("chips").append(b);
+});
+const day=(e,o)=>new Date(e[4]+"T00:00").toLocaleDateString("en-IN",o);
+function show(){
+ const q=$("q").value.trim().toLowerCase(),c=$("city").value;
+ const found=E.filter(e=>(cat=="All"||e[1]==cat||cat=="Saved"&&saved.includes(e[0]))&&(!c||e[2]==c)&&q.split(/[\s,]+/).every(w=>[e[0],e[1],e[2],e[3]].join(" ").toLowerCase().includes(w)));
+ const other=E.filter(e=>cat=="All"||e[1]==cat||cat=="Saved"&&saved.includes(e[0]));
+ $("list").innerHTML=found.length?"":!other.length?"<p>No saved events yet. Open an event and tap Save event.</p>":"<p>No exact match. Here are other events in "+cat+".</p>";
+ (found.length?found:other).sort((a,b)=>a[4].localeCompare(b[4])).forEach((e,i)=>{
+  const b=document.createElement("button");
+  b.className="ev";b.style.animationDelay=i*70+"ms";
+  b.innerHTML=`<span class="date" style="--c:${col[e[1]]}">${day(e,{day:"numeric"})}<small>${day(e,{month:"short"})}</small></span><span class="info"><b>${e[0]}</b><span>${e[2]}, ${e[1]}<br>${left(e)}${saved.includes(e[0])?" ❤️":""}</span></span>`;
+  b.onclick=()=>details(e);
+  $("list").append(b);
+ });
+ recommend();
+}
+function recommend(){
+ const liked=E.filter(e=>saved.includes(e[0])).concat(E.filter(e=>seen.includes(e[0])));
+ const score=e=>liked.reduce((s,l)=>s+(l[1]==e[1]?2:0)+(l[2]==e[2]?1:0),0);
+ $("rec").innerHTML="";
+ E.filter(e=>!saved.includes(e[0])&&left(e)!="ended").sort((a,b)=>score(b)-score(a)||a[4].localeCompare(b[4])).slice(0,3).forEach(e=>{
+  const b=document.createElement("button");
+  b.textContent=e[0]+(score(e)?" (matches your interests)":" (coming soon)");
+  b.onclick=()=>details(e);$("rec").append(b);
+ });
+}
+function details(e){
+   if(!seen.includes(e[0]))seen.push(e[0]);
+   $("box").innerHTML=`<h2>${e[0]}</h2><p>${day(e,{weekday:"long",day:"numeric",month:"long",year:"numeric"})}, ${e[5]}<br>${e[3]}, ${e[2]}</p><p>${e[6]}</p><a class="go" href="${e[7]}" target="_blank" rel="noopener">Register</a><p><a style="color:inherit" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(e[3]+", "+e[2])}">View on Google Maps</a></p><button onclick="this.closest('dialog').close()">Close</button> <button id="fav">${saved.includes(e[0])?"Remove from saved":"Save event"}</button>`;
+   $("fav").onclick=()=>{
+    saved=saved.includes(e[0])?saved.filter(n=>n!=e[0]):[...saved,e[0]];
+    keep("saved",JSON.stringify(saved));
+    $("fav").textContent=saved.includes(e[0])?"Remove from saved":"Save event";show();
+   };
+   $("box").showModal();
+   recommend();
+}
+[["Bangalore",72,79],["Mysore",40,88],["Hubli",28,42]].forEach(([c,x,y])=>{
+ const b=document.createElement("button");
+ b.textContent="📍 "+c+" ("+E.filter(e=>e[2]==c).length+")";
+ b.style.left=x+"%";b.style.top=y+"%";
+ b.onclick=()=>{$("city").value=c;$("q").value="";$("chips").firstChild.click();$("list").scrollIntoView({behavior:"smooth"})};
+ $("map").append(b);
+});
+$("q").oninput=$("city").onchange=show;
+show();
+</script>
+</body>
+</html>
